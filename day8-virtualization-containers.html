@@ -1,0 +1,2048 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Day 8 — Virtualization & Containers | CyberSec Academy</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+--bg:#0b0f14;--bg-secondary:#111827;--card:rgba(255,255,255,0.04);
+--border:rgba(255,255,255,0.08);--primary:#10b981;--secondary:#06b6d4;
+--heading:#f8fafc;--body:#cbd5e1;--glow-primary:rgba(16,185,129,0.3);
+--glow-secondary:rgba(6,182,212,0.3);--sidebar-width:280px;
+--transition:all 0.3s cubic-bezier(0.4,0,0.2,1);
+}
+html{scroll-behavior:smooth;scrollbar-width:thin;scrollbar-color:var(--primary) var(--bg-secondary)}
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:var(--bg-secondary)}
+::-webkit-scrollbar-thumb{background:var(--primary);border-radius:3px}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--body);line-height:1.7;overflow-x:hidden}
+h1,h2,h3,h4,h5,h6{font-family:'Space Grotesk',sans-serif;color:var(--heading);font-weight:600;line-height:1.3}
+a{text-decoration:none;color:inherit}
+.container{max-width:1400px;margin:0 auto;padding:0 2rem}
+
+/* Sidebar */
+.sidebar{position:fixed;left:0;top:0;width:var(--sidebar-width);height:100vh;background:var(--bg-secondary);border-right:1px solid var(--border);z-index:1000;display:flex;flex-direction:column;transition:var(--transition);overflow-y:auto}
+.sidebar-header{padding:1.5rem;border-bottom:1px solid var(--border)}
+.sidebar-logo{font-family:'Space Grotesk',sans-serif;font-size:1.1rem;font-weight:700;color:var(--primary);display:flex;align-items:center;gap:0.5rem}
+.sidebar-logo span{background:linear-gradient(135deg,var(--primary),var(--secondary));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.sidebar-progress{padding:1rem 1.5rem;border-bottom:1px solid var(--border)}
+.progress-bar{height:4px;background:var(--card);border-radius:2px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--primary),var(--secondary));width:0%;transition:width 0.5s ease;border-radius:2px}
+.progress-text{font-size:0.75rem;color:var(--body);margin-top:0.5rem;display:flex;justify-content:space-between}
+.sidebar-nav{flex:1;padding:1rem 0}
+.nav-section{padding:0.5rem 1.5rem;font-size:0.7rem;text-transform:uppercase;letter-spacing:0.1em;color:rgba(255,255,255,0.4);margin-top:0.5rem}
+.nav-item{display:flex;align-items:center;gap:0.75rem;padding:0.75rem 1.5rem;cursor:pointer;transition:var(--transition);border-left:3px solid transparent;font-size:0.9rem}
+.nav-item:hover{background:var(--card);border-left-color:var(--primary)}
+.nav-item.active{background:rgba(16,185,129,0.1);border-left-color:var(--primary);color:var(--primary)}
+.nav-item.active .nav-number{background:var(--primary);color:var(--bg)}
+.nav-number{width:24px;height:24px;border-radius:50%;background:var(--card);display:flex;align-items:center;justify-content:center;font-size:0.75rem;font-weight:600;transition:var(--transition)}
+.nav-item:hover .nav-number{background:var(--primary);color:var(--bg)}
+.sidebar-footer{padding:1.5rem;border-top:1px solid var(--border);font-size:0.75rem;color:rgba(255,255,255,0.4);text-align:center}
+
+/* Main Content */
+.main-content{margin-left:var(--sidebar-width);min-height:100vh}
+
+/* Hero Section */
+.hero{min-height:100vh;display:flex;align-items:center;position:relative;overflow:hidden;padding:4rem 0}
+.hero::before{content:'';position:absolute;top:0;left:0;right:0;bottom:0;background:radial-gradient(ellipse at 30% 50%,rgba(16,185,129,0.08) 0%,transparent 60%),radial-gradient(ellipse at 70% 50%,rgba(6,182,212,0.06) 0%,transparent 60%)}
+.hero-grid{display:grid;grid-template-columns:1fr 1fr;gap:4rem;align-items:center;position:relative;z-index:1}
+.hero-badge{display:inline-flex;align-items:center;gap:0.5rem;padding:0.5rem 1rem;background:var(--card);border:1px solid var(--border);border-radius:50px;font-size:0.85rem;color:var(--primary);margin-bottom:1.5rem}
+.hero-badge .dot{width:8px;height:8px;background:var(--primary);border-radius:50%;animation:pulse 2s infinite}
+.hero h1{font-size:3.5rem;font-weight:700;margin-bottom:1rem;background:linear-gradient(135deg,var(--heading) 0%,var(--primary) 50%,var(--secondary) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hero-subtitle{font-size:1.25rem;color:var(--body);margin-bottom:2rem;max-width:500px}
+.hero-meta{display:flex;flex-wrap:wrap;gap:1.5rem;margin-bottom:2rem}
+.meta-item{display:flex;align-items:center;gap:0.5rem;font-size:0.9rem}
+.meta-icon{width:32px;height:32px;border-radius:8px;background:var(--card);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:var(--primary)}
+.meta-label{font-size:0.75rem;color:rgba(255,255,255,0.5)}
+.meta-value{font-weight:600;color:var(--heading)}
+.hero-tags{display:flex;flex-wrap:wrap;gap:0.5rem}
+.tag{padding:0.4rem 0.8rem;background:var(--card);border:1px solid var(--border);border-radius:6px;font-size:0.8rem;color:var(--body)}
+
+/* Hero Visual */
+.hero-visual{position:relative}
+.infrastructure-flow{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:2rem;backdrop-filter:blur(10px)}
+.flow-node{display:flex;align-items:center;gap:1rem;padding:1rem;background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:12px;margin-bottom:1rem;transition:var(--transition);opacity:0;transform:translateY(20px);animation:fadeInUp 0.6s forwards}
+.flow-node:nth-child(1){animation-delay:0.2s}
+.flow-node:nth-child(2){animation-delay:0.4s}
+.flow-node:nth-child(3){animation-delay:0.6s}
+.flow-node:nth-child(4){animation-delay:0.8s}
+.flow-node:hover{border-color:var(--primary);box-shadow:0 0 20px var(--glow-primary)}
+.flow-icon{width:48px;height:48px;border-radius:10px;background:linear-gradient(135deg,var(--primary),var(--secondary));display:flex;align-items:center;justify-content:center;font-size:1.5rem}
+.flow-content h4{font-size:1rem;margin-bottom:0.25rem}
+.flow-content p{font-size:0.85rem;color:var(--body)}
+.flow-arrow{text-align:center;color:var(--primary);font-size:1.5rem;margin:0.5rem 0;opacity:0;animation:fadeIn 0.4s forwards}
+.flow-arrow:nth-of-type(2){animation-delay:0.3s}
+.flow-arrow:nth-of-type(4){animation-delay:0.5s}
+.flow-arrow:nth-of-type(6){animation-delay:0.7s}
+
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.5}}
+@keyframes fadeInUp{to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{to{opacity:1}}
+@keyframes glow{0%,100%{box-shadow:0 0 10px var(--glow-primary)}50%{box-shadow:0 0 25px var(--glow-primary),0 0 50px rgba(16,185,129,0.1)}}
+@keyframes slideIn{from{opacity:0;transform:translateX(-20px)}to{opacity:1;transform:translateX(0)}}
+@keyframes scaleIn{from{opacity:0;transform:scale(0.9)}to{opacity:1;transform:scale(1)}}
+
+/* Section Styles */
+.section{padding:5rem 0;border-bottom:1px solid var(--border)}
+.section-header{text-align:center;margin-bottom:4rem}
+.section-badge{display:inline-flex;align-items:center;gap:0.5rem;padding:0.5rem 1rem;background:var(--card);border:1px solid var(--border);border-radius:50px;font-size:0.85rem;color:var(--primary);margin-bottom:1rem}
+.section-title{font-size:2.5rem;font-weight:700;margin-bottom:1rem}
+.section-subtitle{font-size:1.1rem;color:var(--body);max-width:700px;margin:0 auto}
+
+/* Cards */
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:2rem;transition:var(--transition);backdrop-filter:blur(10px)}
+.card:hover{transform:translateY(-5px);border-color:var(--primary);box-shadow:0 10px 40px rgba(0,0,0,0.3),0 0 20px var(--glow-primary)}
+.card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:2rem}
+.card-icon{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,var(--primary),var(--secondary));display:flex;align-items:center;justify-content:center;font-size:1.5rem;margin-bottom:1.5rem}
+.card h3{font-size:1.25rem;margin-bottom:0.75rem}
+.card p{color:var(--body);font-size:0.95rem}
+
+/* Enterprise Story */
+.enterprise-grid{display:grid;grid-template-columns:1fr 1fr;gap:4rem;align-items:center}
+.enterprise-content h3{font-size:1.75rem;margin-bottom:1.5rem}
+.enterprise-content p{margin-bottom:1.5rem;font-size:1.05rem}
+.enterprise-questions{list-style:none}
+.enterprise-questions li{padding:0.75rem 0;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:0.75rem;font-size:1rem}
+.enterprise-questions li::before{content:'?';width:24px;height:24px;border-radius:50%;background:var(--card);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:0.75rem;color:var(--primary);flex-shrink:0}
+.enterprise-diagram{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:2rem}
+.diagram-node{padding:1rem;background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:8px;margin-bottom:0.75rem;text-align:center;font-weight:600;transition:var(--transition)}
+.diagram-node:hover{border-color:var(--primary);box-shadow:0 0 15px var(--glow-primary)}
+.diagram-arrow{text-align:center;color:var(--primary);margin:0.25rem 0}
+
+/* Module Styles */
+.module{padding:4rem 0}
+.module-header{margin-bottom:3rem}
+.module-number{font-size:0.85rem;color:var(--primary);font-weight:600;margin-bottom:0.5rem}
+.module-title{font-size:2rem;margin-bottom:1rem}
+.module-description{font-size:1.05rem;max-width:800px}
+.explanation-grid{display:grid;grid-template-columns:1fr 1fr;gap:3rem;margin:3rem 0}
+.explanation-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:2rem}
+.explanation-card h4{font-size:1.15rem;margin-bottom:1rem;color:var(--primary)}
+.explanation-card p,.explanation-card li{margin-bottom:0.75rem}
+.explanation-card ul{list-style:none;padding:0}
+.explanation-card ul li{padding:0.5rem 0;padding-left:1.5rem;position:relative}
+.explanation-card ul li::before{content:'▸';position:absolute;left:0;color:var(--primary)}
+
+/* Architecture Diagrams */
+.arch-diagram{background:var(--bg-secondary);border:1px solid var(--border);border-radius:12px;padding:2rem;margin:2rem 0}
+.arch-layer{padding:1rem;background:var(--card);border:1px solid var(--border);border-radius:8px;margin-bottom:0.75rem;text-align:center;transition:var(--transition)}
+.arch-layer:hover{border-color:var(--primary);box-shadow:0 0 15px var(--glow-primary)}
+.arch-arrow{text-align:center;color:var(--primary);font-size:1.25rem;margin:0.25rem 0}
+.arch-label{font-size:0.75rem;color:rgba(255,255,255,0.5);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:1rem}
+
+/* Comparison Table */
+.comparison-table{width:100%;border-collapse:separate;border-spacing:0;margin:2rem 0;border-radius:12px;overflow:hidden}
+.comparison-table th{background:var(--bg-secondary);padding:1rem;font-weight:600;text-align:left;border-bottom:2px solid var(--primary)}
+.comparison-table td{padding:1rem;border-bottom:1px solid var(--border)}
+.comparison-table tr:hover td{background:rgba(16,185,129,0.05)}
+.comparison-table .vm-col{color:var(--secondary)}
+.comparison-table .container-col{color:var(--primary)}
+
+/* Terminal */
+.terminal{background:#0d1117;border:1px solid var(--border);border-radius:12px;overflow:hidden;margin:2rem 0}
+.terminal-header{background:#161b22;padding:0.75rem 1rem;display:flex;align-items:center;gap:0.5rem;border-bottom:1px solid var(--border)}
+.terminal-dot{width:12px;height:12px;border-radius:50%}
+.terminal-dot.red{background:#ff5f56}
+.terminal-dot.yellow{background:#ffbd2e}
+.terminal-dot.green{background:#27c93f}
+.terminal-title{margin-left:0.5rem;font-size:0.8rem;color:rgba(255,255,255,0.5)}
+.terminal-body{padding:1.5rem;font-family:'Courier New',monospace;font-size:0.9rem;line-height:1.8}
+.terminal-prompt{color:var(--primary)}
+.terminal-command{color:var(--heading)}
+.terminal-output{color:rgba(255,255,255,0.6)}
+.terminal-cursor{display:inline-block;width:8px;height:16px;background:var(--primary);animation:blink 1s infinite;vertical-align:middle}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+.copy-btn{background:var(--card);border:1px solid var(--border);color:var(--body);padding:0.4rem 0.8rem;border-radius:6px;cursor:pointer;font-size:0.8rem;transition:var(--transition);margin-left:auto}
+.copy-btn:hover{background:var(--primary);color:var(--bg);border-color:var(--primary)}
+
+/* Lab Steps */
+.lab-step{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:2rem;margin-bottom:2rem;transition:var(--transition)}
+.lab-step:hover{border-color:var(--primary)}
+.step-header{display:flex;align-items:center;gap:1rem;margin-bottom:1.5rem}
+.step-number{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--secondary));display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--bg);flex-shrink:0}
+.step-title{font-size:1.25rem}
+.step-content{margin-bottom:1.5rem}
+.step-content p{margin-bottom:1rem}
+.why-matters{background:rgba(16,185,129,0.1);border-left:3px solid var(--primary);padding:1rem;border-radius:0 8px 8px 0;margin:1rem 0}
+.why-matters h5{color:var(--primary);margin-bottom:0.5rem;font-size:0.9rem}
+.screenshot-placeholder{background:var(--bg-secondary);border:2px dashed var(--border);border-radius:12px;padding:3rem;text-align:center;color:rgba(255,255,255,0.3);margin:1.5rem 0}
+.screenshot-placeholder svg{width:48px;height:48px;margin-bottom:1rem;opacity:0.5}
+.troubleshooting-note{background:rgba(6,182,212,0.1);border:1px solid rgba(6,182,212,0.2);border-radius:8px;padding:1rem;margin:1rem 0}
+.troubleshooting-note h5{color:var(--secondary);margin-bottom:0.5rem;font-size:0.9rem}
+
+/* Accordion */
+.accordion{margin:2rem 0}
+.accordion-item{border:1px solid var(--border);border-radius:12px;margin-bottom:1rem;overflow:hidden}
+.accordion-header{padding:1.25rem 1.5rem;background:var(--card);cursor:pointer;display:flex;justify-content:space-between;align-items:center;transition:var(--transition)}
+.accordion-header:hover{background:rgba(16,185,129,0.1)}
+.accordion-header h4{font-size:1rem}
+.accordion-icon{transition:var(--transition);color:var(--primary)}
+.accordion-item.active .accordion-icon{transform:rotate(180deg)}
+.accordion-body{max-height:0;overflow:hidden;transition:max-height 0.3s ease}
+.accordion-item.active .accordion-body{max-height:1000px}
+.accordion-content{padding:1.5rem}
+
+/* Quiz */
+.quiz-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:2rem;margin-bottom:1.5rem}
+.quiz-question{font-size:1.1rem;font-weight:600;margin-bottom:1.5rem}
+.quiz-options{display:flex;flex-direction:column;gap:0.75rem}
+.quiz-option{padding:1rem;background:var(--bg-secondary);border:1px solid var(--border);border-radius:8px;cursor:pointer;transition:var(--transition)}
+.quiz-option:hover{border-color:var(--primary)}
+.quiz-option.selected{border-color:var(--primary);background:rgba(16,185,129,0.1)}
+.quiz-option.correct{border-color:var(--primary);background:rgba(16,185,129,0.2)}
+.quiz-option.incorrect{border-color:#ef4444;background:rgba(239,68,68,0.1)}
+.reveal-btn{background:var(--primary);color:var(--bg);border:none;padding:0.75rem 1.5rem;border-radius:8px;cursor:pointer;font-weight:600;transition:var(--transition);margin-top:1rem}
+.reveal-btn:hover{background:var(--secondary)}
+.quiz-answer{max-height:0;overflow:hidden;transition:max-height 0.3s ease}
+.quiz-answer.visible{max-height:500px}
+.quiz-answer-content{padding:1rem;background:rgba(16,185,129,0.1);border-radius:8px;margin-top:1rem}
+
+/* Troubleshooting Cards */
+.troubleshoot-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(350px,1fr));gap:1.5rem}
+.troubleshoot-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.5rem;transition:var(--transition)}
+.troubleshoot-card:hover{border-color:var(--secondary)}
+.troubleshoot-issue{display:flex;align-items:center;gap:0.75rem;margin-bottom:1rem}
+.issue-icon{width:32px;height:32px;border-radius:8px;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.2);display:flex;align-items:center;justify-content:center;color:#ef4444}
+.troubleshoot-issue h4{font-size:1rem}
+.troubleshoot-causes{margin-bottom:1rem}
+.troubleshoot-causes li{padding:0.25rem 0;font-size:0.9rem}
+.solution-btn{background:var(--card);border:1px solid var(--border);color:var(--body);padding:0.5rem 1rem;border-radius:6px;cursor:pointer;font-size:0.85rem;transition:var(--transition)}
+.solution-btn:hover{background:var(--secondary);color:var(--bg);border-color:var(--secondary)}
+.solution{max-height:0;overflow:hidden;transition:max-height 0.3s ease}
+.solution.visible{max-height:500px}
+.solution-content{padding:1rem;background:rgba(16,185,129,0.1);border-radius:8px;margin-top:0.75rem}
+
+/* Recap Flow */
+.recap-flow{display:flex;flex-direction:column;align-items:center;gap:1rem;margin:3rem 0}
+.recap-node{display:flex;align-items:center;gap:1.5rem;padding:1.5rem 2rem;background:var(--card);border:1px solid var(--border);border-radius:12px;width:100%;max-width:600px;transition:var(--transition)}
+.recap-node:hover{border-color:var(--primary);box-shadow:0 0 20px var(--glow-primary)}
+.recap-icon{width:48px;height:48px;border-radius:10px;background:linear-gradient(135deg,var(--primary),var(--secondary));display:flex;align-items:center;justify-content:center;font-size:1.25rem;flex-shrink:0}
+.recap-content h4{font-size:1.1rem;margin-bottom:0.25rem}
+.recap-content p{font-size:0.9rem;color:var(--body)}
+.recap-arrow{color:var(--primary);font-size:1.5rem}
+
+/* Responsive */
+@media(max-width:1024px){
+.sidebar{transform:translateX(-100%)}
+.sidebar.open{transform:translateX(0)}
+.main-content{margin-left:0}
+.hero-grid,.enterprise-grid,.explanation-grid{grid-template-columns:1fr}
+.mobile-toggle{display:flex}
+}
+@media(max-width:768px){
+.hero h1{font-size:2.5rem}
+.section-title{font-size:2rem}
+.card-grid{grid-template-columns:1fr}
+.troubleshoot-grid{grid-template-columns:1fr}
+}
+
+/* Mobile Toggle */
+.mobile-toggle{display:none;position:fixed;top:1rem;left:1rem;z-index:1001;width:40px;height:40px;border-radius:8px;background:var(--bg-secondary);border:1px solid var(--border);align-items:center;justify-content:center;cursor:pointer;color:var(--heading)}
+@media(max-width:1024px){.mobile-toggle{display:flex}}
+
+/* Overlay */
+.overlay{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);z-index:999}
+.overlay.active{display:block}
+
+/* Utility */
+.text-center{text-align:center}
+.mt-2{margin-top:2rem}
+.mb-2{margin-bottom:2rem}
+.glow{animation:glow 3s infinite}
+.fade-in{opacity:0;transform:translateY(20px);transition:opacity 0.6s ease,transform 0.6s ease}
+.fade-in.visible{opacity:1;transform:translateY(0)}
+
+/* Resource Bars */
+.resource-bar{height:24px;background:var(--bg-secondary);border-radius:12px;overflow:hidden;margin:0.5rem 0}
+.resource-fill{height:100%;border-radius:12px;transition:width 1s ease}
+.resource-fill.vm{background:linear-gradient(90deg,#ef4444,#f97316)}
+.resource-fill.container{background:linear-gradient(90deg,var(--primary),var(--secondary))}
+
+/* Lifecycle Animation */
+.lifecycle-flow{display:flex;align-items:center;justify-content:center;gap:1rem;flex-wrap:wrap;margin:2rem 0}
+.lifecycle-state{padding:1rem 1.5rem;background:var(--card);border:1px solid var(--border);border-radius:10px;text-align:center;transition:var(--transition);min-width:120px}
+.lifecycle-state:hover{border-color:var(--primary)}
+.lifecycle-state.running{border-color:var(--primary);box-shadow:0 0 15px var(--glow-primary)}
+.lifecycle-arrow{color:var(--primary);font-size:1.25rem}
+
+/* Pod Visualization */
+.pod-cluster{display:flex;flex-direction:column;align-items:center;gap:1rem;margin:2rem 0}
+.cluster-box{background:var(--card);border:2px solid var(--primary);border-radius:16px;padding:2rem;width:100%;max-width:500px}
+.cluster-label{text-align:center;font-weight:600;color:var(--primary);margin-bottom:1rem}
+.nodes-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:1rem}
+.node-box{background:var(--bg-secondary);border:1px solid var(--border);border-radius:8px;padding:1rem;text-align:center}
+.pod-box{background:rgba(16,185,129,0.1);border:1px solid var(--primary);border-radius:6px;padding:0.75rem;margin-top:0.5rem;font-size:0.85rem}
+
+/* Port Mapping Visual */
+.port-flow{display:flex;align-items:center;justify-content:center;gap:1rem;flex-wrap:wrap;margin:2rem 0}
+.port-node{padding:1rem;background:var(--card);border:1px solid var(--border);border-radius:10px;text-align:center;min-width:120px}
+.port-arrow{color:var(--primary);font-size:1.5rem}
+
+/* Assessment Progress */
+.assessment-progress{display:flex;align-items:center;gap:0.5rem;margin-bottom:2rem}
+.progress-dot{width:12px;height:12px;border-radius:50%;background:var(--card);border:1px solid var(--border);transition:var(--transition)}
+.progress-dot.active{background:var(--primary);border-color:var(--primary)}
+.progress-dot.completed{background:var(--primary);border-color:var(--primary)}
+
+/* Key Takeaway */
+.takeaway{background:linear-gradient(135deg,rgba(16,185,129,0.1),rgba(6,182,212,0.1));border:1px solid var(--primary);border-radius:12px;padding:1.5rem;margin:2rem 0}
+.takeaway h4{color:var(--primary);margin-bottom:0.75rem;display:flex;align-items:center;gap:0.5rem}
+.takeaway p{font-size:0.95rem}
+
+/* Docker Flow */
+.docker-flow{display:flex;align-items:center;justify-content:center;gap:1rem;margin:2rem 0;flex-wrap:wrap}
+.docker-step{padding:1.5rem;background:var(--card);border:1px solid var(--border);border-radius:12px;text-align:center;min-width:150px;transition:var(--transition)}
+.docker-step:hover{border-color:var(--primary);box-shadow:0 0 15px var(--glow-primary)}
+.docker-step-icon{font-size:2rem;margin-bottom:0.5rem}
+.docker-step h5{font-size:0.9rem;margin-bottom:0.25rem}
+.docker-step p{font-size:0.8rem;color:var(--body)}
+.docker-arrow{color:var(--primary);font-size:1.5rem}
+
+/* Verification Box */
+.verification{background:rgba(16,185,129,0.05);border:1px solid rgba(16,185,129,0.2);border-radius:8px;padding:1rem;margin:1rem 0}
+.verification h5{color:var(--primary);margin-bottom:0.5rem;font-size:0.9rem}
+.verification ul{list-style:none;padding:0}
+.verification ul li{padding:0.25rem 0;padding-left:1.5rem;position:relative;font-size:0.9rem}
+.verification ul li::before{content:'✓';position:absolute;left:0;color:var(--primary)}
+
+/* Common Errors Table */
+.errors-table{width:100%;border-collapse:separate;border-spacing:0;margin:1rem 0;border-radius:8px;overflow:hidden}
+.errors-table th{background:var(--bg-secondary);padding:0.75rem;font-size:0.85rem;text-align:left}
+.errors-table td{padding:0.75rem;border-bottom:1px solid var(--border);font-size:0.85rem}
+.errors-table tr:hover td{background:rgba(16,185,129,0.05)}
+</style>
+</head>
+<body>
+
+<!-- Mobile Toggle -->
+<div class="mobile-toggle" onclick="toggleSidebar()">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+</div>
+
+<!-- Overlay -->
+<div class="overlay" onclick="toggleSidebar()"></div>
+
+<!-- Sidebar -->
+<aside class="sidebar" id="sidebar">
+<div class="sidebar-header">
+<div class="sidebar-logo">
+<span>CyberSec Academy</span>
+</div>
+</div>
+<div class="sidebar-progress">
+<div class="progress-bar">
+<div class="progress-fill" id="progressFill"></div>
+</div>
+<div class="progress-text">
+<span>Progress</span>
+<span id="progressPercent">0%</span>
+</div>
+</div>
+<nav class="sidebar-nav">
+<div class="nav-section">Theory</div>
+<div class="nav-item active" data-section="introduction">
+<div class="nav-number">01</div>
+<span>Introduction</span>
+</div>
+<div class="nav-item" data-section="virtualization">
+<div class="nav-number">02</div>
+<span>Virtualization Basics</span>
+</div>
+<div class="nav-item" data-section="hypervisors">
+<div class="nav-number">03</div>
+<span>Hypervisors</span>
+</div>
+<div class="nav-item" data-section="vms-containers">
+<div class="nav-number">04</div>
+<span>VMs vs Containers</span>
+</div>
+<div class="nav-item" data-section="docker">
+<div class="nav-number">05</div>
+<span>Docker Foundations</span>
+</div>
+<div class="nav-item" data-section="lifecycle">
+<div class="nav-number">06</div>
+<span>Container Lifecycle</span>
+</div>
+<div class="nav-item" data-section="kubernetes">
+<div class="nav-number">07</div>
+<span>Kubernetes Intro</span>
+</div>
+<div class="nav-section">Practice</div>
+<div class="nav-item" data-section="lab">
+<div class="nav-number">08</div>
+<span>Enterprise Lab</span>
+</div>
+<div class="nav-item" data-section="assessment">
+<div class="nav-number">09</div>
+<span>Assessment</span>
+</div>
+<div class="nav-item" data-section="troubleshooting">
+<div class="nav-number">10</div>
+<span>Troubleshooting</span>
+</div>
+<div class="nav-item" data-section="recap">
+<div class="nav-number">11</div>
+<span>Recap</span>
+</div>
+</nav>
+<div class="sidebar-footer">
+Day 8 of 30 &bull; Virtualization &amp; Containers
+</div>
+</aside>
+
+<!-- Main Content -->
+<main class="main-content">
+
+<!-- Hero Section -->
+<section class="hero" id="introduction">
+<div class="container">
+<div class="hero-grid">
+<div class="hero-content">
+<div class="hero-badge">
+<div class="dot"></div>
+Day 08 &mdash; Infrastructure Foundations
+</div>
+<h1>Virtualization &amp; Containers</h1>
+<p class="hero-subtitle">Modern Infrastructure &amp; Container Deployment Foundations</p>
+<div class="hero-meta">
+<div class="meta-item">
+<div class="meta-icon">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+</div>
+<div>
+<div class="meta-label">Duration</div>
+<div class="meta-value">4-5 Hours</div>
+</div>
+</div>
+<div class="meta-item">
+<div class="meta-icon">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+</div>
+<div>
+<div class="meta-label">Difficulty</div>
+<div class="meta-value">Beginner</div>
+</div>
+</div>
+<div class="meta-item">
+<div class="meta-icon">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg>
+</div>
+<div>
+<div class="meta-label">Lab</div>
+<div class="meta-value">Hands-On</div>
+</div>
+</div>
+</div>
+<div class="hero-tags">
+<span class="tag">Virtualization</span>
+<span class="tag">Hypervisors</span>
+<span class="tag">Docker</span>
+<span class="tag">Containers</span>
+<span class="tag">Kubernetes</span>
+<span class="tag">nginx</span>
+</div>
+</div>
+<div class="hero-visual">
+<div class="infrastructure-flow">
+<div class="flow-node">
+<div class="flow-icon">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+</div>
+<div class="flow-content">
+<h4>Physical Machine</h4>
+<p>Single hardware server</p>
+</div>
+</div>
+<div class="flow-arrow">&darr;</div>
+<div class="flow-node">
+<div class="flow-icon">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><circle cx="6" cy="6" r="1"/><circle cx="6" cy="18" r="1"/></svg>
+</div>
+<div class="flow-content">
+<h4>Virtual Machines</h4>
+<p>Multiple isolated systems</p>
+</div>
+</div>
+<div class="flow-arrow">&darr;</div>
+<div class="flow-node">
+<div class="flow-icon">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><path d="M3.27 6.96L12 12.01l8.73-5.05M12 22.08V12"/></svg>
+</div>
+<div class="flow-content">
+<h4>Containers</h4>
+<p>Lightweight applications</p>
+</div>
+</div>
+<div class="flow-arrow">&darr;</div>
+<div class="flow-node">
+<div class="flow-icon">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg>
+</div>
+<div class="flow-content">
+<h4>Modern Deployment</h4>
+<p>Scalable infrastructure</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- Learning Outcomes -->
+<section class="section" id="outcomes">
+<div class="container">
+<div class="section-header">
+<div class="section-badge">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg>
+Learning Outcomes
+</div>
+<h2 class="section-title">What You Will Master</h2>
+<p class="section-subtitle">By the end of this session, you will understand the foundations of modern infrastructure deployment.</p>
+</div>
+<div class="card-grid">
+<div class="card fade-in">
+<div class="card-icon">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><circle cx="6" cy="6" r="1"/><circle cx="6" cy="18" r="1"/></svg>
+</div>
+<h3>Virtualization Concepts</h3>
+<p>Understand how multiple virtual systems run on a single physical machine with complete isolation.</p>
+</div>
+<div class="card fade-in">
+<div class="card-icon">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg>
+</div>
+<h3>Docker Deployment</h3>
+<p>Learn to pull images, run containers, and deploy real applications using Docker.</p>
+</div>
+<div class="card fade-in">
+<div class="card-icon">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+</div>
+<h3>Containers vs VMs</h3>
+<p>Clearly understand the architectural differences between virtual machines and containers.</p>
+</div>
+<div class="card fade-in">
+<div class="card-icon">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+</div>
+<h3>Kubernetes Foundations</h3>
+<p>Grasp the basics of container orchestration, pods, and cluster management.</p>
+</div>
+</div>
+</div>
+</section>
+
+<!-- Enterprise Story -->
+<section class="section" id="enterprise">
+<div class="container">
+<div class="enterprise-grid">
+<div class="enterprise-content">
+<div class="section-badge">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><path d="M9 22V12h6v10"/></svg>
+Enterprise Scenario
+</div>
+<h3>Modern Infrastructure Challenges</h3>
+<p>Imagine a company running websites, APIs, databases, internal tools, and cloud applications. Would buying one physical server for every application be practical?</p>
+<ul class="enterprise-questions">
+<li>Would this waste expensive hardware?</li>
+<li>How do companies isolate applications securely?</li>
+<li>How do cloud providers run thousands of apps?</li>
+<li>How do modern deployments happen quickly?</li>
+</ul>
+<div class="takeaway mt-2">
+<h4>
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+Key Insight
+</h4>
+<p>Modern infrastructure evolved to solve these deployment challenges through virtualization and containerization.</p>
+</div>
+</div>
+<div class="enterprise-diagram">
+<div class="arch-label">Infrastructure Architecture</div>
+<div class="diagram-node">Physical Server</div>
+<div class="diagram-arrow">&darr;</div>
+<div class="diagram-node">Virtual Machines</div>
+<div class="diagram-arrow">&darr;</div>
+<div class="diagram-node">Containers</div>
+<div class="diagram-arrow">&darr;</div>
+<div class="diagram-node">Docker Engine</div>
+<div class="diagram-arrow">&darr;</div>
+<div class="diagram-node">Kubernetes Cluster</div>
+<div class="diagram-arrow">&darr;</div>
+<div class="diagram-node">Application Deployment</div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- Virtualization Module -->
+<section class="section module" id="virtualization">
+<div class="container">
+<div class="module-header">
+<div class="module-number">Module 02</div>
+<h2 class="module-title">Virtualization Basics</h2>
+<p class="module-description">Virtualization allows multiple virtual systems to run on one physical machine, maximizing hardware utilization and reducing costs.</p>
+</div>
+
+<div class="explanation-grid">
+<div class="explanation-card">
+<h4>The Traditional Problem</h4>
+<p>Earlier, companies used one physical server for one application. This led to:</p>
+<ul>
+<li>Expensive hardware purchases</li>
+<li>Wasted computing resources</li>
+<li>Difficult management overhead</li>
+<li>Scaling challenges</li>
+</ul>
+</div>
+<div class="explanation-card">
+<h4>The Virtualization Solution</h4>
+<p>Virtualization allows one physical machine to host multiple virtual machines. Each VM behaves like an independent computer with its own operating system.</p>
+<ul>
+<li>Cost reduction</li>
+<li>Complete isolation</li>
+<li>Testing environments</li>
+<li>Resource optimization</li>
+</ul>
+</div>
+</div>
+
+<div class="arch-diagram">
+<div class="arch-label">Virtualization Architecture</div>
+<div class="arch-layer">Physical Machine</div>
+<div class="arch-arrow">&darr;</div>
+<div class="arch-layer">Hypervisor</div>
+<div class="arch-arrow">&darr;</div>
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1rem">
+<div class="arch-layer">VM 1</div>
+<div class="arch-layer">VM 2</div>
+<div class="arch-layer">VM 3</div>
+</div>
+</div>
+
+<div class="takeaway">
+<h4>
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg>
+Key Takeaway
+</h4>
+<p>Virtualization improves infrastructure efficiency by running multiple isolated systems on a single physical machine. Cybersecurity labs commonly use virtualization to safely run vulnerable systems inside isolated environments.</p>
+</div>
+
+<!-- Resource Utilization Visual -->
+<div class="card mt-2">
+<h4 style="margin-bottom:1rem">Resource Utilization Comparison</h4>
+<div style="margin-bottom:1rem">
+<div style="display:flex;justify-content:space-between;margin-bottom:0.5rem">
+<span>Traditional (1 app per server)</span>
+<span style="color:#ef4444">15% utilized</span>
+</div>
+<div class="resource-bar">
+<div class="resource-fill vm" style="width:15%"></div>
+</div>
+</div>
+<div>
+<div style="display:flex;justify-content:space-between;margin-bottom:0.5rem">
+<span>Virtualized (multiple VMs)</span>
+<span style="color:var(--primary)">85% utilized</span>
+</div>
+<div class="resource-bar">
+<div class="resource-fill container" style="width:85%"></div>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- Hypervisors Module -->
+<section class="section module" id="hypervisors">
+<div class="container">
+<div class="module-header">
+<div class="module-number">Module 03</div>
+<h2 class="module-title">Hypervisors</h2>
+<p class="module-description">A hypervisor manages virtual machines, creating isolation between them and enabling efficient resource allocation.</p>
+</div>
+
+<div class="explanation-grid">
+<div class="explanation-card">
+<h4>Type 1 Hypervisors</h4>
+<p>Run directly on hardware (bare-metal). Used in enterprise server environments.</p>
+<ul>
+<li>VMware ESXi</li>
+<li>Microsoft Hyper-V</li>
+<li>Proxmox VE</li>
+</ul>
+</div>
+<div class="explanation-card">
+<h4>Type 2 Hypervisors</h4>
+<p>Run on top of an operating system. Commonly used in desktop and lab environments.</p>
+<ul>
+<li>VirtualBox</li>
+<li>VMware Workstation</li>
+<li>Parallels Desktop</li>
+</ul>
+</div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:2rem;margin:2rem 0">
+<div class="arch-diagram">
+<div class="arch-label">Type 1 Architecture</div>
+<div class="arch-layer">Hardware</div>
+<div class="arch-arrow">&darr;</div>
+<div class="arch-layer">Hypervisor</div>
+<div class="arch-arrow">&darr;</div>
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:0.5rem">
+<div class="arch-layer">VM 1</div>
+<div class="arch-layer">VM 2</div>
+<div class="arch-layer">VM 3</div>
+</div>
+</div>
+<div class="arch-diagram">
+<div class="arch-label">Type 2 Architecture</div>
+<div class="arch-layer">Hardware</div>
+<div class="arch-arrow">&darr;</div>
+<div class="arch-layer">Host OS</div>
+<div class="arch-arrow">&darr;</div>
+<div class="arch-layer">Hypervisor</div>
+<div class="arch-arrow">&darr;</div>
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:0.5rem">
+<div class="arch-layer">VM 1</div>
+<div class="arch-layer">VM 2</div>
+<div class="arch-layer">VM 3</div>
+</div>
+</div>
+</div>
+
+<div class="takeaway">
+<h4>
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+Cybersecurity Connection
+</h4>
+<p>Most cybersecurity labs commonly use Type 2 hypervisors for testing and research. Hypervisors create isolation between virtual machines, which is essential for safe malware analysis and penetration testing.</p>
+</div>
+</div>
+</section>
+
+<!-- VMs vs Containers Module -->
+<section class="section module" id="vms-containers">
+<div class="container">
+<div class="module-header">
+<div class="module-number">Module 04</div>
+<h2 class="module-title">VMs vs Containers</h2>
+<p class="module-description">Understanding the critical differences between virtual machines and containers is essential for modern infrastructure.</p>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:2rem;margin:2rem 0">
+<div class="arch-diagram">
+<div class="arch-label">VM Architecture</div>
+<div class="arch-layer">Hardware</div>
+<div class="arch-arrow">&darr;</div>
+<div class="arch-layer">Hypervisor</div>
+<div class="arch-arrow">&darr;</div>
+<div class="arch-layer">Guest OS</div>
+<div class="arch-arrow">&darr;</div>
+<div class="arch-layer">Application</div>
+</div>
+<div class="arch-diagram">
+<div class="arch-label">Container Architecture</div>
+<div class="arch-layer">Hardware</div>
+<div class="arch-arrow">&darr;</div>
+<div class="arch-layer">Host OS</div>
+<div class="arch-arrow">&darr;</div>
+<div class="arch-layer">Container Engine</div>
+<div class="arch-arrow">&darr;</div>
+<div class="arch-layer">Containers</div>
+</div>
+</div>
+
+<!-- Comparison Table -->
+<div class="card">
+<h3 style="margin-bottom:1.5rem;text-align:center">Architecture Comparison</h3>
+<table class="comparison-table">
+<thead>
+<tr>
+<th>Feature</th>
+<th class="vm-col">Virtual Machine</th>
+<th class="container-col">Container</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Operating System</td>
+<td class="vm-col">Full OS</td>
+<td class="container-col">Shared Kernel</td>
+</tr>
+<tr>
+<td>Weight</td>
+<td class="vm-col">Heavy</td>
+<td class="container-col">Lightweight</td>
+</tr>
+<tr>
+<td>RAM Usage</td>
+<td class="vm-col">More RAM</td>
+<td class="container-col">Less RAM</td>
+</tr>
+<tr>
+<td>Startup Speed</td>
+<td class="vm-col">Slower</td>
+<td class="container-col">Faster</td>
+</tr>
+<tr>
+<td>Image Size</td>
+<td class="vm-col">Large Images</td>
+<td class="container-col">Small Images</td>
+</tr>
+<tr>
+<td>Resource Usage</td>
+<td class="vm-col">More Resources</td>
+<td class="container-col">Less Resources</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<!-- Resource Usage Visual -->
+<div class="card mt-2">
+<h4 style="margin-bottom:1rem">Resource Usage Comparison</h4>
+<div style="margin-bottom:1.5rem">
+<div style="display:flex;justify-content:space-between;margin-bottom:0.5rem">
+<span>VM Startup Time</span>
+<span style="color:#ef4444">2-5 minutes</span>
+</div>
+<div class="resource-bar">
+<div class="resource-fill vm" style="width:80%"></div>
+</div>
+</div>
+<div style="margin-bottom:1.5rem">
+<div style="display:flex;justify-content:space-between;margin-bottom:0.5rem">
+<span>Container Startup Time</span>
+<span style="color:var(--primary)">Seconds</span>
+</div>
+<div class="resource-bar">
+<div class="resource-fill container" style="width:15%"></div>
+</div>
+</div>
+<div style="margin-bottom:1.5rem">
+<div style="display:flex;justify-content:space-between;margin-bottom:0.5rem">
+<span>VM RAM Usage</span>
+<span style="color:#ef4444">2-4 GB per VM</span>
+</div>
+<div class="resource-bar">
+<div class="resource-fill vm" style="width:75%"></div>
+</div>
+</div>
+<div>
+<div style="display:flex;justify-content:space-between;margin-bottom:0.5rem">
+<span>Container RAM Usage</span>
+<span style="color:var(--primary)">MBs per container</span>
+</div>
+<div class="resource-bar">
+<div class="resource-fill container" style="width:10%"></div>
+</div>
+</div>
+</div>
+
+<div class="takeaway mt-2">
+<h4>
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg>
+Key Takeaway
+</h4>
+<p>Containers share the host kernel, making them lightweight and fast. Containers focus on application deployment, not full operating systems. Modern cloud applications often run inside containers instead of full virtual machines.</p>
+</div>
+</div>
+</section>
+
+<!-- Docker Foundations Module -->
+<section class="section module" id="docker">
+<div class="container">
+<div class="module-header">
+<div class="module-number">Module 05</div>
+<h2 class="module-title">Docker Foundations</h2>
+<p class="module-description">Docker is a platform used to create and run containers. It simplifies deployment by packaging applications with required dependencies.</p>
+</div>
+
+<div class="explanation-grid">
+<div class="explanation-card">
+<h4>Docker Images</h4>
+<p>Docker images are templates used to create containers. Think of an image as a blueprint.</p>
+<ul>
+<li>Pre-built application templates</li>
+<li>Stored in Docker Hub</li>
+<li>Downloaded with <code>docker pull</code></li>
+<li>Contains all dependencies</li>
+</ul>
+</div>
+<div class="explanation-card">
+<h4>Docker Containers</h4>
+<p>Containers are isolated runtime environments created from images. Think of a container as the running application.</p>
+<ul>
+<li>Runtime instance of an image</li>
+<li>Isolated execution environment</li>
+<li>Started with <code>docker run</code></li>
+<li>Can be started/stopped/removed</li>
+</ul>
+</div>
+</div>
+
+<!-- Docker Flow -->
+<div class="docker-flow">
+<div class="docker-step">
+<div class="docker-step-icon">
+<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg>
+</div>
+<h5>Docker Image</h5>
+<p>Template/Blueprint</p>
+</div>
+<div class="docker-arrow">&darr;</div>
+<div class="docker-step">
+<div class="docker-step-icon">
+<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--secondary)" stroke-width="2"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg>
+</div>
+<h5>Container Created</h5>
+<p>Instance from Image</p>
+</div>
+<div class="docker-arrow">&darr;</div>
+<div class="docker-step">
+<div class="docker-step-icon">
+<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg>
+</div>
+<h5>Application Running</h5>
+<p>Live Deployment</p>
+</div>
+</div>
+
+<!-- Port Mapping Visual -->
+<div class="card mt-2">
+<h3 style="margin-bottom:1.5rem;text-align:center">Port Mapping Visual Flow</h3>
+<div class="port-flow">
+<div class="port-node">
+<div style="font-size:2rem;margin-bottom:0.5rem">
+<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--heading)" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+</div>
+<h5>Browser</h5>
+<p style="font-size:0.8rem">User Request</p>
+</div>
+<div class="port-arrow">&darr;</div>
+<div class="port-node">
+<div style="font-size:2rem;margin-bottom:0.5rem">
+<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+</div>
+<h5>Host Port 80</h5>
+<p style="font-size:0.8rem">Machine Port</p>
+</div>
+<div class="port-arrow">&darr;</div>
+<div class="port-node">
+<div style="font-size:2rem;margin-bottom:0.5rem">
+<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--secondary)" stroke-width="2"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg>
+</div>
+<h5>Container Port 80</h5>
+<p style="font-size:0.8rem">Inside Container</p>
+</div>
+<div class="port-arrow">&darr;</div>
+<div class="port-node">
+<div style="font-size:2rem;margin-bottom:0.5rem">
+<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg>
+</div>
+<h5>nginx Web Server</h5>
+<p style="font-size:0.8rem">Application</p>
+</div>
+</div>
+</div>
+
+<!-- Beginner Commands -->
+<div class="card mt-2">
+<h3 style="margin-bottom:1.5rem">Essential Docker Commands</h3>
+<div class="terminal">
+<div class="terminal-header">
+<div class="terminal-dot red"></div>
+<div class="terminal-dot yellow"></div>
+<div class="terminal-dot green"></div>
+<span class="terminal-title">Terminal</span>
+<button class="copy-btn" onclick="copyCommand(this)">Copy</button>
+</div>
+<div class="terminal-body">
+<div><span class="terminal-prompt">$ </span><span class="terminal-command">docker pull nginx</span></div>
+<div class="terminal-output">Status: Downloaded newer image for nginx</div>
+<br>
+<div><span class="terminal-prompt">$ </span><span class="terminal-command">docker run -p 80:80 nginx</span></div>
+<div class="terminal-output">Container started with port mapping</div>
+<br>
+<div><span class="terminal-prompt">$ </span><span class="terminal-command">docker ps</span></div>
+<div class="terminal-output">CONTAINER ID IMAGE STATUS PORTS</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- Container Lifecycle Module -->
+<section class="section module" id="lifecycle">
+<div class="container">
+<div class="module-header">
+<div class="module-number">Module 06</div>
+<h2 class="module-title">Container Lifecycle</h2>
+<p class="module-description">Containers follow a manageable deployment lifecycle. They are temporary runtime environments that can be created, started, stopped, and removed.</p>
+</div>
+
+<div class="lifecycle-flow">
+<div class="lifecycle-state">
+<div style="font-size:2rem;margin-bottom:0.5rem">
+<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--heading)" stroke-width="2"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg>
+</div>
+<h5>Image</h5>
+<p style="font-size:0.8rem;color:var(--body)">Template</p>
+</div>
+<div class="lifecycle-arrow">&rarr;</div>
+<div class="lifecycle-state">
+<div style="font-size:2rem;margin-bottom:0.5rem">
+<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--secondary)" stroke-width="2"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg>
+</div>
+<h5>Created</h5>
+<p style="font-size:0.8rem;color:var(--body)">Instance</p>
+</div>
+<div class="lifecycle-arrow">&rarr;</div>
+<div class="lifecycle-state running">
+<div style="font-size:2rem;margin-bottom:0.5rem">
+<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg>
+</div>
+<h5>Running</h5>
+<p style="font-size:0.8rem;color:var(--body)">Active</p>
+</div>
+<div class="lifecycle-arrow">&rarr;</div>
+<div class="lifecycle-state">
+<div style="font-size:2rem;margin-bottom:0.5rem">
+<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M4.93 4.93l14.14 14.14"/></svg>
+</div>
+<h5>Stopped</h5>
+<p style="font-size:0.8rem;color:var(--body)">Halted</p>
+</div>
+<div class="lifecycle-arrow">&rarr;</div>
+<div class="lifecycle-state">
+<div style="font-size:2rem;margin-bottom:0.5rem">
+<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
+</div>
+<h5>Removed</h5>
+<p style="font-size:0.8rem;color:var(--body)">Deleted</p>
+</div>
+</div>
+
+<div class="takeaway">
+<h4>
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg>
+Key Takeaway
+</h4>
+<p>Modern cloud systems frequently create and destroy containers dynamically. Containers are temporary runtime environments that can be managed through their complete lifecycle.</p>
+</div>
+</div>
+</section>
+
+<!-- Kubernetes Introduction Module -->
+<section class="section module" id="kubernetes">
+<div class="container">
+<div class="module-header">
+<div class="module-number">Module 07</div>
+<h2 class="module-title">Kubernetes Introduction</h2>
+<p class="module-description">Kubernetes helps manage containers at large scale. Managing many containers manually becomes difficult for large organizations.</p>
+</div>
+
+<div class="explanation-grid">
+<div class="explanation-card">
+<h4>What is Orchestration?</h4>
+<p>When organizations have hundreds of containers, managing them manually becomes impossible. Orchestration automates container management.</p>
+<ul>
+<li>Automated deployment</li>
+<li>Scaling management</li>
+<li>Health monitoring</li>
+<li>Load balancing</li>
+</ul>
+</div>
+<div class="explanation-card">
+<h4>What are Pods?</h4>
+<p>Pods are groups of containers managed together. They are the smallest deployable unit in Kubernetes.</p>
+<ul>
+<li>Group of containers</li>
+<li>Shared resources</li>
+<li>Managed as one unit</li>
+<li>Basic building block</li>
+</ul>
+</div>
+</div>
+
+<!-- Kubernetes Visual -->
+<div class="pod-cluster">
+<div class="cluster-box">
+<div class="cluster-label">Kubernetes Cluster</div>
+<div class="nodes-grid">
+<div class="node-box">
+<h5>Node 1</h5>
+<div class="pod-box">Pod A</div>
+<div class="pod-box">Pod B</div>
+</div>
+<div class="node-box">
+<h5>Node 2</h5>
+<div class="pod-box">Pod C</div>
+</div>
+<div class="node-box">
+<h5>Node 3</h5>
+<div class="pod-box">Pod D</div>
+<div class="pod-box">Pod E</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="arch-diagram" style="max-width:400px;margin:2rem auto">
+<div class="arch-label">Kubernetes Hierarchy</div>
+<div class="arch-layer">Cluster</div>
+<div class="arch-arrow">&darr;</div>
+<div class="arch-layer">Nodes</div>
+<div class="arch-arrow">&darr;</div>
+<div class="arch-layer">Pods</div>
+<div class="arch-arrow">&darr;</div>
+<div class="arch-layer">Containers</div>
+</div>
+
+<div class="takeaway">
+<h4>
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+Key Takeaway
+</h4>
+<p>Kubernetes automates container orchestration. Large cloud providers heavily use Kubernetes to manage applications at scale. A Kubernetes cluster manages containerized applications across systems.</p>
+</div>
+</div>
+</section>
+
+<!-- Enterprise Lab Section -->
+<section class="section module" id="lab">
+<div class="container">
+<div class="module-header">
+<div class="module-number">Practical Lab</div>
+<h2 class="module-title">Enterprise Lab: Docker Deployment</h2>
+<p class="module-description">Today we will deploy real applications inside containers. This practical session is deployment-focused and beginner-friendly.</p>
+</div>
+
+<!-- Lab Architecture -->
+<div class="card mb-2">
+<h3 style="margin-bottom:1.5rem;text-align:center">Lab Architecture</h3>
+<div class="arch-diagram" style="max-width:500px;margin:0 auto">
+<div class="arch-layer">Physical Machine</div>
+<div class="arch-arrow">&darr;</div>
+<div class="arch-layer">Docker Engine</div>
+<div class="arch-arrow">&darr;</div>
+<div class="arch-layer">nginx Container</div>
+<div class="arch-arrow">&darr;</div>
+<div class="arch-layer">Web Application Running</div>
+</div>
+</div>
+
+<!-- Lab Flow Overview -->
+<div class="card mb-2">
+<h3 style="margin-bottom:1.5rem;text-align:center">Lab Flow Overview</h3>
+<div style="display:flex;flex-wrap:wrap;gap:0.5rem;justify-content:center">
+<span class="tag">1. Install Docker</span>
+<span class="tag">2. Verify Installation</span>
+<span class="tag">3. Pull nginx Image</span>
+<span class="tag">4. Run Container</span>
+<span class="tag">5. Port Mapping</span>
+<span class="tag">6. Access Webpage</span>
+<span class="tag">7. View Containers</span>
+<span class="tag">8. Stop Container</span>
+<span class="tag">9. Remove Container</span>
+<span class="tag">10. Kubernetes Pods</span>
+</div>
+</div>
+
+<!-- Step 1 -->
+<div class="lab-step">
+<div class="step-header">
+<div class="step-number">1</div>
+<h3 class="step-title">Install Docker</h3>
+</div>
+<div class="step-content">
+<p>Install Docker on your system. Docker runs as a background service that manages containers.</p>
+<div class="why-matters">
+<h5>Why This Matters</h5>
+<p>Docker is the foundation of modern container deployment. Without it, you cannot run containers.</p>
+</div>
+<div class="terminal">
+<div class="terminal-header">
+<div class="terminal-dot red"></div>
+<div class="terminal-dot yellow"></div>
+<div class="terminal-dot green"></div>
+<span class="terminal-title">Linux (Ubuntu/Debian)</span>
+<button class="copy-btn" onclick="copyCommand(this)">Copy</button>
+</div>
+<div class="terminal-body">
+<div><span class="terminal-prompt">$ </span><span class="terminal-command">sudo apt update</span></div>
+<br>
+<div><span class="terminal-prompt">$ </span><span class="terminal-command">sudo apt install docker.io -y</span></div>
+<br>
+<div><span class="terminal-prompt">$ </span><span class="terminal-command">sudo systemctl start docker</span></div>
+<br>
+<div><span class="terminal-prompt">$ </span><span class="terminal-command">sudo systemctl enable docker</span></div>
+</div>
+</div>
+<div class="screenshot-placeholder">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+<p>Screenshot Placeholder &mdash; Docker Installation</p>
+</div>
+<div class="verification">
+<h5>Verification</h5>
+<div class="terminal" style="margin-top:0.5rem">
+<div class="terminal-header">
+<div class="terminal-dot red"></div>
+<div class="terminal-dot yellow"></div>
+<div class="terminal-dot green"></div>
+<span class="terminal-title">Expected Output</span>
+</div>
+<div class="terminal-body">
+<div><span class="terminal-prompt">$ </span><span class="terminal-command">docker --version</span></div>
+<div class="terminal-output">Docker version 24.0.7, build afdd53b</div>
+</div>
+</div>
+<ul style="margin-top:0.5rem">
+<li>Confirm Docker is installed</li>
+<li>Verify version output appears</li>
+</ul>
+</div>
+<div class="troubleshooting-note">
+<h5>Troubleshooting</h5>
+<table class="errors-table">
+<thead><tr><th>Problem</th><th>Cause</th><th>Fix</th></tr></thead>
+<tbody>
+<tr><td>docker command not found</td><td>Installation incomplete</td><td>Reinstall Docker</td></tr>
+<tr><td>Permission denied</td><td>Service issue</td><td>Start Docker service</td></tr>
+<tr><td>Service inactive</td><td>Docker not running</td><td>systemctl start docker</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+
+<!-- Step 2 -->
+<div class="lab-step">
+<div class="step-header">
+<div class="step-number">2</div>
+<h3 class="step-title">Verify Docker Installation</h3>
+</div>
+<div class="step-content">
+<p>Confirm Docker is properly installed and the service is running. This ensures your container platform is ready.</p>
+<div class="why-matters">
+<h5>Why This Matters</h5>
+<p>Verifying installation prevents issues later. Always confirm your tools work before proceeding.</p>
+</div>
+<div class="terminal">
+<div class="terminal-header">
+<div class="terminal-dot red"></div>
+<div class="terminal-dot yellow"></div>
+<div class="terminal-dot green"></div>
+<span class="terminal-title">Terminal</span>
+<button class="copy-btn" onclick="copyCommand(this)">Copy</button>
+</div>
+<div class="terminal-body">
+<div><span class="terminal-prompt">$ </span><span class="terminal-command">docker --version</span></div>
+<div class="terminal-output">Docker version 24.0.7, build afdd53b</div>
+<br>
+<div><span class="terminal-prompt">$ </span><span class="terminal-command">sudo docker run hello-world</span></div>
+<div class="terminal-output">Hello from Docker!</div>
+<div class="terminal-output">This message shows that your installation appears to be working correctly.</div>
+</div>
+</div>
+<div class="screenshot-placeholder">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+<p>Screenshot Placeholder &mdash; Docker Verification</p>
+</div>
+</div>
+</div>
+
+<!-- Step 3 -->
+<div class="lab-step">
+<div class="step-header">
+<div class="step-number">3</div>
+<h3 class="step-title">Pull nginx Image</h3>
+</div>
+<div class="step-content">
+<p>Download the nginx container image from Docker Hub. Docker Hub is a repository containing container images.</p>
+<div class="why-matters">
+<h5>Why This Matters</h5>
+<p>Images are the templates used to create containers. You must pull an image before running it.</p>
+</div>
+<div class="terminal">
+<div class="terminal-header">
+<div class="terminal-dot red"></div>
+<div class="terminal-dot yellow"></div>
+<div class="terminal-dot green"></div>
+<span class="terminal-title">Terminal</span>
+<button class="copy-btn" onclick="copyCommand(this)">Copy</button>
+</div>
+<div class="terminal-body">
+<div><span class="terminal-prompt">$ </span><span class="terminal-command">docker pull nginx</span></div>
+<div class="terminal-output">Using default tag: latest</div>
+<div class="terminal-output">latest: Pulling from library/nginx</div>
+<div class="terminal-output">Status: Downloaded newer image for nginx</div>
+<br>
+<div><span class="terminal-prompt">$ </span><span class="terminal-command">docker images</span></div>
+<div class="terminal-output">REPOSITORY TAG IMAGE ID CREATED SIZE</div>
+<div class="terminal-output">nginx latest abc123def456 2 weeks ago 187MB</div>
+</div>
+</div>
+<div class="screenshot-placeholder">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+<p>Screenshot Placeholder &mdash; nginx Image Pull</p>
+</div>
+<div class="troubleshooting-note">
+<h5>Troubleshooting</h5>
+<table class="errors-table">
+<thead><tr><th>Problem</th><th>Cause</th><th>Fix</th></tr></thead>
+<tbody>
+<tr><td>pull failed</td><td>No internet</td><td>Verify connectivity</td></tr>
+<tr><td>access denied</td><td>Typo in image name</td><td>Correct image name</td></tr>
+<tr><td>image not visible</td><td>Pull incomplete</td><td>Retry download</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+
+<!-- Step 4 -->
+<div class="lab-step">
+<div class="step-header">
+<div class="step-number">4</div>
+<h3 class="step-title">Run nginx Container</h3>
+</div>
+<div class="step-content">
+<p>Deploy a real web application inside a container. This is the magic moment &mdash; you will see a live application running.</p>
+<div class="why-matters">
+<h5>Why This Matters</h5>
+<p>This command creates and starts a container from the nginx image. Port mapping allows external access to the application.</p>
+</div>
+<div class="terminal">
+<div class="terminal-header">
+<div class="terminal-dot red"></div>
+<div class="terminal-dot yellow"></div>
+<div class="terminal-dot green"></div>
+<span class="terminal-title">Terminal</span>
+<button class="copy-btn" onclick="copyCommand(this)">Copy</button>
+</div>
+<div class="terminal-body">
+<div><span class="terminal-prompt">$ </span><span class="terminal-command">docker run -p 80:80 nginx</span></div>
+<br>
+<div style="background:rgba(16,185,129,0.1);padding:1rem;border-radius:8px;margin-top:0.5rem">
+<div style="color:var(--primary);font-weight:600;margin-bottom:0.5rem">Command Breakdown:</div>
+<div><span style="color:var(--heading)">docker run</span> &mdash; create &amp; start container</div>
+<div><span style="color:var(--heading)">-p</span> &mdash; port mapping flag</div>
+<div><span style="color:var(--heading)">80:80</span> &mdash; host port &rarr; container port</div>
+<div><span style="color:var(--heading)">nginx</span> &mdash; image name</div>
+</div>
+</div>
+</div>
+<div class="screenshot-placeholder">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+<p>Screenshot Placeholder &mdash; nginx Container Running</p>
+</div>
+<div class="card" style="margin-top:1rem">
+<h4 style="margin-bottom:0.5rem">Access the Application</h4>
+<p>Open your browser and navigate to:</p>
+<div class="terminal" style="margin-top:0.5rem">
+<div class="terminal-body">
+<div><span class="terminal-command" style="color:var(--primary)">http://localhost</span></div>
+</div>
+</div>
+<p style="margin-top:0.5rem">You should see the nginx welcome page. <strong style="color:var(--primary)">You just deployed a real web application inside a container!</strong></p>
+</div>
+<div class="troubleshooting-note">
+<h5>Troubleshooting</h5>
+<table class="errors-table">
+<thead><tr><th>Problem</th><th>Cause</th><th>Fix</th></tr></thead>
+<tbody>
+<tr><td>Webpage not loading</td><td>Port conflict</td><td>Use another port</td></tr>
+<tr><td>Container exits</td><td>Docker issue</td><td>Rerun container</td></tr>
+<tr><td>Connection refused</td><td>Container stopped</td><td>Verify running container</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+
+<!-- Step 5 -->
+<div class="lab-step">
+<div class="step-header">
+<div class="step-number">5</div>
+<h3 class="step-title">View Running Containers</h3>
+</div>
+<div class="step-content">
+<p>View all currently running containers. This command shows container ID, image, status, and ports.</p>
+<div class="why-matters">
+<h5>Why This Matters</h5>
+<p>Monitoring running containers is essential for managing your deployment environment.</p>
+</div>
+<div class="terminal">
+<div class="terminal-header">
+<div class="terminal-dot red"></div>
+<div class="terminal-dot yellow"></div>
+<div class="terminal-dot green"></div>
+<span class="terminal-title">Terminal</span>
+<button class="copy-btn" onclick="copyCommand(this)">Copy</button>
+</div>
+<div class="terminal-body">
+<div><span class="terminal-prompt">$ </span><span class="terminal-command">docker ps</span></div>
+<div class="terminal-output">CONTAINER ID IMAGE COMMAND CREATED STATUS PORTS NAMES</div>
+<div class="terminal-output">abc123def456 nginx "/docker-entrypoint.&#8230;" 2 min ago Up 2 min 0.0.0.0:80->80/tcp nginx-container</div>
+</div>
+</div>
+<div class="screenshot-placeholder">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+<p>Screenshot Placeholder &mdash; docker ps Output</p>
+</div>
+<div class="verification">
+<h5>Verification</h5>
+<ul>
+<li>Identify the nginx container</li>
+<li>Confirm mapped ports (0.0.0.0:80->80/tcp)</li>
+<li>Check container status is "Up"</li>
+</ul>
+</div>
+</div>
+</div>
+
+<!-- Step 6 -->
+<div class="lab-step">
+<div class="step-header">
+<div class="step-number">6</div>
+<h3 class="step-title">Stop Container</h3>
+</div>
+<div class="step-content">
+<p>Stop the running container. This halts the running application.</p>
+<div class="why-matters">
+<h5>Why This Matters</h5>
+<p>Understanding how to stop containers is essential for managing the container lifecycle.</p>
+</div>
+<div class="terminal">
+<div class="terminal-header">
+<div class="terminal-dot red"></div>
+<div class="terminal-dot yellow"></div>
+<div class="terminal-dot green"></div>
+<span class="terminal-title">Terminal</span>
+<button class="copy-btn" onclick="copyCommand(this)">Copy</button>
+</div>
+<div class="terminal-body">
+<div><span class="terminal-prompt">$ </span><span class="terminal-command">docker stop abc123def456</span></div>
+<div class="terminal-output">abc123def456</div>
+</div>
+</div>
+<div class="screenshot-placeholder">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+<p>Screenshot Placeholder &mdash; Container Stopped</p>
+</div>
+<div class="verification">
+<h5>Verification</h5>
+<ul>
+<li>Refresh the webpage &mdash; service should be unavailable</li>
+<li>Run <code>docker ps</code> &mdash; container should not appear</li>
+<li>The application existed only while the container was running</li>
+</ul>
+</div>
+</div>
+</div>
+
+<!-- Step 7 -->
+<div class="lab-step">
+<div class="step-header">
+<div class="step-number">7</div>
+<h3 class="step-title">Remove Container</h3>
+</div>
+<div class="step-content">
+<p>Remove the stopped container. Containers can be created, destroyed, and recreated quickly.</p>
+<div class="why-matters">
+<h5>Why This Matters</h5>
+<p>Clean environment management is crucial. Cloud platforms frequently create and destroy containers dynamically.</p>
+</div>
+<div class="terminal">
+<div class="terminal-header">
+<div class="terminal-dot red"></div>
+<div class="terminal-dot yellow"></div>
+<div class="terminal-dot green"></div>
+<span class="terminal-title">Terminal</span>
+<button class="copy-btn" onclick="copyCommand(this)">Copy</button>
+</div>
+<div class="terminal-body">
+<div><span class="terminal-prompt">$ </span><span class="terminal-command">docker rm abc123def456</span></div>
+<div class="terminal-output">abc123def456</div>
+</div>
+</div>
+<div class="screenshot-placeholder">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+<p>Screenshot Placeholder &mdash; Container Removed</p>
+</div>
+<div class="verification">
+<h5>Verification</h5>
+<ul>
+<li>Run <code>docker ps -a</code> &mdash; container should be gone</li>
+<li>Container is fully removed from the system</li>
+</ul>
+</div>
+</div>
+</div>
+
+<!-- Step 8 -->
+<div class="lab-step">
+<div class="step-header">
+<div class="step-number">8</div>
+<h3 class="step-title">Intro to Kubernetes Pods</h3>
+</div>
+<div class="step-content">
+<p>Understanding how organizations manage containers at scale using Kubernetes.</p>
+<div class="why-matters">
+<h5>Why This Matters</h5>
+<p>Managing many containers manually becomes difficult. Kubernetes automates container orchestration.</p>
+</div>
+<div class="pod-cluster">
+<div class="cluster-box">
+<div class="cluster-label">Kubernetes Cluster</div>
+<div class="nodes-grid">
+<div class="node-box">
+<h5>Node 1</h5>
+<div class="pod-box">Pod A (Container)</div>
+</div>
+<div class="node-box">
+<h5>Node 2</h5>
+<div class="pod-box">Pod B (Container)</div>
+</div>
+<div class="node-box">
+<h5>Node 3</h5>
+<div class="pod-box">Pod C (Container)</div>
+</div>
+</div>
+</div>
+</div>
+<div class="takeaway">
+<h4>
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+Key Insight
+</h4>
+<p>Pods are groups of containers managed together. Kubernetes automates container orchestration across large-scale environments.</p>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- Assessment Section -->
+<section class="section module" id="assessment">
+<div class="container">
+<div class="module-header">
+<div class="module-number">Assessment</div>
+<h2 class="module-title">Test Your Knowledge</h2>
+<p class="module-description">Verify your understanding of virtualization, containers, Docker, and Kubernetes foundations.</p>
+</div>
+
+<div class="assessment-progress">
+<div class="progress-dot active"></div>
+<div class="progress-dot"></div>
+<div class="progress-dot"></div>
+<div class="progress-dot"></div>
+<div class="progress-dot"></div>
+<span style="margin-left:0.5rem;font-size:0.85rem;color:var(--body)">Question 1 of 5</span>
+</div>
+
+<!-- Quiz 1 -->
+<div class="quiz-card" data-quiz="1">
+<div class="quiz-question">What is virtualization?</div>
+<div class="quiz-options">
+<div class="quiz-option" onclick="selectOption(this, 1)">Running multiple applications on one screen</div>
+<div class="quiz-option" onclick="selectOption(this, 1)">Running multiple virtual systems on one physical machine</div>
+<div class="quiz-option" onclick="selectOption(this, 1)">Creating backup copies of files</div>
+<div class="quiz-option" onclick="selectOption(this, 1)">Installing multiple operating systems sequentially</div>
+</div>
+<button class="reveal-btn" onclick="revealAnswer(this)">Reveal Answer</button>
+<div class="quiz-answer">
+<div class="quiz-answer-content">
+<p><strong style="color:var(--primary)">Correct Answer:</strong> Running multiple virtual systems on one physical machine.</p>
+<p style="margin-top:0.5rem">Virtualization allows one physical machine to host multiple virtual machines, each behaving like an independent computer with its own operating system.</p>
+</div>
+</div>
+</div>
+
+<!-- Quiz 2 -->
+<div class="quiz-card" data-quiz="2">
+<div class="quiz-question">What is the main difference between VMs and containers?</div>
+<div class="quiz-options">
+<div class="quiz-option" onclick="selectOption(this, 2)">VMs are faster than containers</div>
+<div class="quiz-option" onclick="selectOption(this, 2)">VMs use a full OS, containers share the host kernel</div>
+<div class="quiz-option" onclick="selectOption(this, 2)">Containers are larger than VMs</div>
+<div class="quiz-option" onclick="selectOption(this, 2)">There is no difference</div>
+</div>
+<button class="reveal-btn" onclick="revealAnswer(this)">Reveal Answer</button>
+<div class="quiz-answer">
+<div class="quiz-answer-content">
+<p><strong style="color:var(--primary)">Correct Answer:</strong> VMs use a full OS, containers share the host kernel.</p>
+<p style="margin-top:0.5rem">Containers share the host kernel, making them lightweight and fast. VMs include a full guest operating system, making them heavier but more isolated.</p>
+</div>
+</div>
+</div>
+
+<!-- Quiz 3 -->
+<div class="quiz-card" data-quiz="3">
+<div class="quiz-question">What does <code>docker pull</code> do?</div>
+<div class="quiz-options">
+<div class="quiz-option" onclick="selectOption(this, 3)">Runs a container</div>
+<div class="quiz-option" onclick="selectOption(this, 3)">Stops a container</div>
+<div class="quiz-option" onclick="selectOption(this, 3)">Downloads an image from Docker Hub</div>
+<div class="quiz-option" onclick="selectOption(this, 3)">Removes a container</div>
+</div>
+<button class="reveal-btn" onclick="revealAnswer(this)">Reveal Answer</button>
+<div class="quiz-answer">
+<div class="quiz-answer-content">
+<p><strong style="color:var(--primary)">Correct Answer:</strong> Downloads an image from Docker Hub.</p>
+<p style="margin-top:0.5rem"><code>docker pull</code> downloads a container image from Docker Hub to your local system. This image is then used to create containers.</p>
+</div>
+</div>
+</div>
+
+<!-- Quiz 4 -->
+<div class="quiz-card" data-quiz="4">
+<div class="quiz-question">Why are containers lightweight?</div>
+<div class="quiz-options">
+<div class="quiz-option" onclick="selectOption(this, 4)">They use less CPU</div>
+<div class="quiz-option" onclick="selectOption(this, 4)">They share the host kernel instead of running a full OS</div>
+<div class="quiz-option" onclick="selectOption(this, 4)">They are smaller programs</div>
+<div class="quiz-option" onclick="selectOption(this, 4)">They run on special hardware</div>
+</div>
+<button class="reveal-btn" onclick="revealAnswer(this)">Reveal Answer</button>
+<div class="quiz-answer">
+<div class="quiz-answer-content">
+<p><strong style="color:var(--primary)">Correct Answer:</strong> They share the host kernel instead of running a full OS.</p>
+<p style="margin-top:0.5rem">Containers don't need their own operating system. They share the host kernel, which eliminates the overhead of running multiple full OS instances.</p>
+</div>
+</div>
+</div>
+
+<!-- Quiz 5 -->
+<div class="quiz-card" data-quiz="5">
+<div class="quiz-question">What does port mapping achieve?</div>
+<div class="quiz-options">
+<div class="quiz-option" onclick="selectOption(this, 5)">It connects two containers together</div>
+<div class="quiz-option" onclick="selectOption(this, 5)">It allows external access to applications running inside containers</div>
+<div class="quiz-option" onclick="selectOption(this, 5)">It increases container speed</div>
+<div class="quiz-option" onclick="selectOption(this, 5)">It creates a backup of the container</div>
+</div>
+<button class="reveal-btn" onclick="revealAnswer(this)">Reveal Answer</button>
+<div class="quiz-answer">
+<div class="quiz-answer-content">
+<p><strong style="color:var(--primary)">Correct Answer:</strong> It allows external access to applications running inside containers.</p>
+<p style="margin-top:0.5rem">Port mapping connects a port on the host machine to a port inside the container, allowing users to access the application from outside the container.</p>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- Troubleshooting Section -->
+<section class="section module" id="troubleshooting">
+<div class="container">
+<div class="module-header">
+<div class="module-number">Troubleshooting</div>
+<h2 class="module-title">Common Issues &amp; Solutions</h2>
+<p class="module-description">Learn to systematically diagnose and fix common container deployment issues.</p>
+</div>
+
+<div class="troubleshoot-grid">
+<div class="troubleshoot-card">
+<div class="troubleshoot-issue">
+<div class="issue-icon">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+</div>
+<h4>Docker Not Starting</h4>
+</div>
+<div class="troubleshoot-causes">
+<p><strong style="color:var(--body)">Possible Causes:</strong></p>
+<ul>
+<li>Service inactive</li>
+<li>Installation issue</li>
+</ul>
+</div>
+<button class="solution-btn" onclick="toggleSolution(this)">Show Solution</button>
+<div class="solution">
+<div class="solution-content">
+<p><strong style="color:var(--primary)">Fix:</strong></p>
+<ul>
+<li>Restart Docker: <code>sudo systemctl start docker</code></li>
+<li>Verify installation: <code>docker --version</code></li>
+<li>Check service status: <code>sudo systemctl status docker</code></li>
+</ul>
+</div>
+</div>
+</div>
+
+<div class="troubleshoot-card">
+<div class="troubleshoot-issue">
+<div class="issue-icon">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+</div>
+<h4>nginx Webpage Not Loading</h4>
+</div>
+<div class="troubleshoot-causes">
+<p><strong style="color:var(--body)">Possible Causes:</strong></p>
+<ul>
+<li>Container stopped</li>
+<li>Port conflict</li>
+</ul>
+</div>
+<button class="solution-btn" onclick="toggleSolution(this)">Show Solution</button>
+<div class="solution">
+<div class="solution-content">
+<p><strong style="color:var(--primary)">Fix:</strong></p>
+<ul>
+<li>Check running containers: <code>docker ps</code></li>
+<li>Rerun container: <code>docker run -p 80:80 nginx</code></li>
+<li>Try different port: <code>docker run -p 8080:80 nginx</code></li>
+</ul>
+</div>
+</div>
+</div>
+
+<div class="troubleshoot-card">
+<div class="troubleshoot-issue">
+<div class="issue-icon">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+</div>
+<h4>Port Conflict</h4>
+</div>
+<div class="troubleshoot-causes">
+<p><strong style="color:var(--body)">Possible Causes:</strong></p>
+<ul>
+<li>Port 80 already in use</li>
+<li>Another service running</li>
+</ul>
+</div>
+<button class="solution-btn" onclick="toggleSolution(this)">Show Solution</button>
+<div class="solution">
+<div class="solution-content">
+<p><strong style="color:var(--primary)">Fix:</strong></p>
+<ul>
+<li>Use another port: <code>docker run -p 8080:80 nginx</code></li>
+<li>Check port usage: <code>sudo lsof -i :80</code></li>
+<li>Stop conflicting service if needed</li>
+</ul>
+</div>
+</div>
+</div>
+
+<div class="troubleshoot-card">
+<div class="troubleshoot-issue">
+<div class="issue-icon">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+</div>
+<h4>Permission Denied</h4>
+</div>
+<div class="troubleshoot-causes">
+<p><strong style="color:var(--body)">Possible Causes:</strong></p>
+<ul>
+<li>Missing privileges</li>
+<li>User not in docker group</li>
+</ul>
+</div>
+<button class="solution-btn" onclick="toggleSolution(this)">Show Solution</button>
+<div class="solution">
+<div class="solution-content">
+<p><strong style="color:var(--primary)">Fix:</strong></p>
+<ul>
+<li>Use sudo: <code>sudo docker run -p 80:80 nginx</code></li>
+<li>Add user to docker group: <code>sudo usermod -aG docker $USER</code></li>
+<li>Log out and log back in</li>
+</ul>
+</div>
+</div>
+</div>
+
+<div class="troubleshoot-card">
+<div class="troubleshoot-issue">
+<div class="issue-icon">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+</div>
+<h4>Container Stopped Unexpectedly</h4>
+</div>
+<div class="troubleshoot-causes">
+<p><strong style="color:var(--body)">Possible Causes:</strong></p>
+<ul>
+<li>Application error</li>
+<li>Resource limits</li>
+</ul>
+</div>
+<button class="solution-btn" onclick="toggleSolution(this)">Show Solution</button>
+<div class="solution">
+<div class="solution-content">
+<p><strong style="color:var(--primary)">Fix:</strong></p>
+<ul>
+<li>Check logs: <code>docker logs &lt;container_id&gt;</code></li>
+<li>Rerun container</li>
+<li>Verify image integrity</li>
+</ul>
+</div>
+</div>
+</div>
+
+<div class="troubleshoot-card">
+<div class="troubleshoot-issue">
+<div class="issue-icon">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+</div>
+<h4>Image Pull Failed</h4>
+</div>
+<div class="troubleshoot-causes">
+<p><strong style="color:var(--body)">Possible Causes:</strong></p>
+<ul>
+<li>No internet connection</li>
+<li>Incorrect image name</li>
+</ul>
+</div>
+<button class="solution-btn" onclick="toggleSolution(this)">Show Solution</button>
+<div class="solution">
+<div class="solution-content">
+<p><strong style="color:var(--primary)">Fix:</strong></p>
+<ul>
+<li>Verify internet connectivity</li>
+<li>Check image name spelling</li>
+<li>Retry: <code>docker pull nginx</code></li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+
+<div class="takeaway mt-2">
+<h4>
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+Troubleshooting Mindset
+</h4>
+<p>Always verify systematically. Ask: Is Docker running? Is the container active? Was port mapping correct? Is another service using port 80? Never run random commands &mdash; diagnose first.</p>
+</div>
+</div>
+</section>
+
+<!-- Recap Section -->
+<section class="section module" id="recap">
+<div class="container">
+<div class="module-header">
+<div class="module-number">End of Day</div>
+<h2 class="module-title">Day 8 Recap</h2>
+<p class="module-description">A visual summary of everything you learned today about virtualization and containers.</p>
+</div>
+
+<div class="recap-flow">
+<div class="recap-node">
+<div class="recap-icon">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><circle cx="6" cy="6" r="1"/><circle cx="6" cy="18" r="1"/></svg>
+</div>
+<div class="recap-content">
+<h4>Virtualization</h4>
+<p>Multiple Virtual Machines on one physical machine</p>
+</div>
+</div>
+<div class="recap-arrow">&darr;</div>
+<div class="recap-node">
+<div class="recap-icon">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg>
+</div>
+<div class="recap-content">
+<h4>Containers</h4>
+<p>Lightweight application environments</p>
+</div>
+</div>
+<div class="recap-arrow">&darr;</div>
+<div class="recap-node">
+<div class="recap-icon">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg>
+</div>
+<div class="recap-content">
+<h4>Docker</h4>
+<p>Container deployment platform</p>
+</div>
+</div>
+<div class="recap-arrow">&darr;</div>
+<div class="recap-node">
+<div class="recap-icon">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+</div>
+<div class="recap-content">
+<h4>Kubernetes</h4>
+<p>Container orchestration at scale</p>
+</div>
+</div>
+</div>
+
+<div class="card mt-2">
+<h3 style="margin-bottom:1.5rem;text-align:center">Today's Learning Outcomes</h3>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:1.5rem">
+<div>
+<div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.5rem">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg>
+<span>Virtualization concepts</span>
+</div>
+<div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.5rem">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg>
+<span>Hypervisor types</span>
+</div>
+<div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.5rem">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg>
+<span>VM vs Container differences</span>
+</div>
+</div>
+<div>
+<div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.5rem">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg>
+<span>Docker images &amp; containers</span>
+</div>
+<div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.5rem">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg>
+<span>Container deployment</span>
+</div>
+<div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.5rem">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg>
+<span>Kubernetes foundations</span>
+</div>
+</div>
+</div>
+</div>
+
+<div class="takeaway mt-2">
+<h4>
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg>
+Summary
+</h4>
+<p>Today we learned virtualization concepts, hypervisors, VM vs container differences, Docker basics, container deployment, and Kubernetes foundations &mdash; all used in modern infrastructure environments. You deployed a real nginx web application inside a container and managed its complete lifecycle.</p>
+</div>
+</div>
+</section>
+
+</main>
+
+<script>
+// Sidebar Toggle
+function toggleSidebar() {
+const sidebar = document.getElementById('sidebar');
+const overlay = document.querySelector('.overlay');
+sidebar.classList.toggle('open');
+overlay.classList.toggle('active');
+}
+
+// Navigation
+document.querySelectorAll('.nav-item').forEach(item => {
+item.addEventListener('click', function() {
+const sectionId = this.getAttribute('data-section');
+const section = document.getElementById(sectionId);
+if (section) {
+section.scrollIntoView({ behavior: 'smooth' });
+}
+// Close mobile sidebar
+if (window.innerWidth <= 1024) {
+toggleSidebar();
+}
+});
+});
+
+// Active Section Tracking
+const sections = document.querySelectorAll('section[id]');
+const navItems = document.querySelectorAll('.nav-item');
+
+function updateActiveSection() {
+let current = '';
+sections.forEach(section => {
+const sectionTop = section.offsetTop;
+const sectionHeight = section.clientHeight;
+if (window.pageYOffset >= sectionTop - 200) {
+current = section.getAttribute('id');
+}
+});
+
+navItems.forEach(item => {
+item.classList.remove('active');
+if (item.getAttribute('data-section') === current) {
+item.classList.add('active');
+}
+});
+
+updateProgress();
+}
+
+function updateProgress() {
+const scrollTop = window.pageYOffset;
+const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+const progress = Math.min((scrollTop / docHeight) * 100, 100);
+document.getElementById('progressFill').style.width = progress + '%';
+document.getElementById('progressPercent').textContent = Math.round(progress) + '%';
+}
+
+window.addEventListener('scroll', updateActiveSection);
+
+// Fade In Animation
+const fadeElements = document.querySelectorAll('.fade-in');
+const observer = new IntersectionObserver((entries) => {
+entries.forEach(entry => {
+if (entry.isIntersecting) {
+entry.target.classList.add('visible');
+}
+});
+}, { threshold: 0.1 });
+
+fadeElements.forEach(el => observer.observe(el));
+
+// Copy Command
+function copyCommand(btn) {
+const terminalBody = btn.closest('.terminal').querySelector('.terminal-body');
+const commands = terminalBody.querySelectorAll('.terminal-command');
+let text = '';
+commands.forEach(cmd => {
+text += cmd.textContent + '\n';
+});
+navigator.clipboard.writeText(text.trim()).then(() => {
+btn.textContent = 'Copied!';
+btn.style.background = 'var(--primary)';
+btn.style.color = 'var(--bg)';
+setTimeout(() => {
+btn.textContent = 'Copy';
+btn.style.background = '';
+btn.style.color = '';
+}, 2000);
+});
+}
+
+// Quiz
+function selectOption(option, quizNum) {
+const quizCard = document.querySelector(`.quiz-card[data-quiz="${quizNum}"]`);
+quizCard.querySelectorAll('.quiz-option').forEach(opt => {
+opt.classList.remove('selected');
+});
+option.classList.add('selected');
+}
+
+function revealAnswer(btn) {
+const answer = btn.nextElementSibling;
+answer.classList.toggle('visible');
+btn.textContent = answer.classList.contains('visible') ? 'Hide Answer' : 'Reveal Answer';
+}
+
+// Troubleshooting
+function toggleSolution(btn) {
+const solution = btn.nextElementSibling;
+solution.classList.toggle('visible');
+btn.textContent = solution.classList.contains('visible') ? 'Hide Solution' : 'Show Solution';
+}
+
+// Accordion
+document.querySelectorAll('.accordion-header').forEach(header => {
+header.addEventListener('click', function() {
+const item = this.parentElement;
+item.classList.toggle('active');
+});
+});
+
+// Initialize
+updateActiveSection();
+</script>
+</body>
+</html>
